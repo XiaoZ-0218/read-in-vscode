@@ -1,0 +1,7 @@
+**/*.map
+**/*.ts
+node_modules/
+src/test/
+.gitignore
+PLAN.md
+.orca/
