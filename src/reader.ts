@@ -43,6 +43,8 @@ const BIG_STEP = 10;
 export class Reader implements vscode.Disposable {
   private _state: ReaderState | null = null;
   private _currentUri: vscode.Uri | null = null;
+  /** Bumped on every `openUri` so concurrent loads can self-cancel. */
+  private _openGen = 0;
 
   constructor(
     private readonly events: ReaderEvents,
@@ -84,8 +86,10 @@ export class Reader implements vscode.Disposable {
       page: this._state.currentPage,
       updatedAt: Date.now(),
     };
-    this.progressStore.set(this._currentUri, entry).catch(() => {
-      /* persistence errors are non-fatal */
+    // Log persistence failures — silent loss of "remember progress" is the
+    // most-confused report we'd otherwise debug hours later.
+    this.progressStore.set(this._currentUri, entry).catch((err) => {
+      console.error('readInVscode: failed to persist reading progress', err);
     });
   }
 
@@ -132,13 +136,32 @@ export class Reader implements vscode.Disposable {
   /**
    * Load a specific Uri. Resumes from saved progress when `rememberProgress`
    * is enabled and a progress entry exists.
+   *
+   * Concurrent calls self-cancel: each entry bumps `_openGen`, so a slow load
+   * for an older file won't overwrite the state set by a newer load.
    */
   async openUri(uri: vscode.Uri): Promise<void> {
+    const myGen = ++this._openGen;
     const cfg = this.getConfig();
-    const loaded = await loadFile(uri, {
-      stripMarkdown: cfg.stripMarkdown,
-      trimWhitespace: cfg.trimWhitespace,
-    });
+    let loaded;
+    try {
+      loaded = await loadFile(uri, {
+        stripMarkdown: cfg.stripMarkdown,
+        trimWhitespace: cfg.trimWhitespace,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      void vscode.window.showErrorMessage(`Read-In-VSCode: 加载失败 (${msg})`);
+      // If a newer openUri has already taken over, stay quiet on its behalf.
+      if (myGen === this._openGen) {
+        this._state = null;
+        this._currentUri = null;
+        this.fire();
+      }
+      return;
+    }
+    if (myGen !== this._openGen) return; // a newer openUri won the race
+
     const pages = paginate(loaded.text, cfg.charsPerPage, {
       trimWhitespace: cfg.trimWhitespace,
     });
@@ -201,7 +224,10 @@ export class Reader implements vscode.Disposable {
     if (this._state === null && this._currentUri === null) return;
     this._state = null;
     this._currentUri = null;
-    this.events.onStateChange(null);
+    // Route through fire() so listener errors are swallowed consistently with
+    // every other state transition (without this, a throwing listener would
+    // crash deactivate()).
+    this.fire();
   }
 
   dispose(): void {

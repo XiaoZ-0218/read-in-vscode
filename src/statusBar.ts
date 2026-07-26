@@ -39,7 +39,7 @@ export class StatusBarController implements vscode.Disposable {
     const preview = flat.length > MAX_PREVIEW ? flat.slice(0, MAX_PREVIEW) + '…' : flat;
 
     this.item.text = `${opts.statusBarPrefix}${preview}  [${pageNum}/${total}]`;
-    this.item.tooltip = new vscode.MarkdownString(
+    const tooltip = new vscode.MarkdownString(
       [
         '```',
         current,
@@ -48,7 +48,10 @@ export class StatusBarController implements vscode.Disposable {
         `${pageNum}/${total} · 单击=下一页 · 命令面板 "Read In VSCode: Jump To Page..." 跳转`,
       ].join('\n'),
     );
-    this.item.tooltip.isTrusted = true;
+    // NOTE: do not enable `isTrusted` — file content is user-controlled and a
+    // trusted MarkdownString would let a malicious .md file inject `command:`
+    // links or external image tracking in the status-bar hover.
+    this.item.tooltip = tooltip;
     this.item.show();
   }
 

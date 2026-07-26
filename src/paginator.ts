@@ -150,8 +150,10 @@ export function paginate(
     opts?: PaginatorOptions,
 ): string[] {
     const trim = opts?.trimWhitespace ?? true;
-    if (charsPerPage <= 0) {
-        throw new Error("charsPerPage must be > 0");
+    // NaN / Infinity would silently disable cuts (every comparison returns false)
+    // and pin the entire text on one page. Reject up front.
+    if (!Number.isFinite(charsPerPage) || charsPerPage <= 0) {
+        throw new Error("charsPerPage must be a finite positive number");
     }
 
     if (text.length === 0) return [""];

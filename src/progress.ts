@@ -23,17 +23,27 @@ interface ProgressMap {
 const STORAGE_KEY = 'readInVscode.progress';
 
 export class ProgressStore {
+  /**
+   * Single-slot write chain to avoid read-modify-write races on the shared
+   * `STORAGE_KEY`. Every `set` / `clear` / `clearAll` is funnelled through
+   * this promise, so concurrent page-flip bursts can't overwrite each other
+   * with stale snapshots.
+   */
+  private writeChain: Promise<void> = Promise.resolve();
+
   constructor(private readonly memento: vscode.Memento) {}
 
   /**
    * Stable, machine-independent key:
-   *  - in-workspace: `vscode.workspace.asRelativePath(uri)`
+   *  - in-workspace (multi-root safe): `vscode.workspace.asRelativePath(uri, true)`
    *  - outside-workspace: `uri.toString()`
+   * `asRelativePath(_, true)` prefixes the folder name in multi-root workspaces
+   * so two `README.md` files don't collide.
    */
   private keyFor(uri: vscode.Uri): string {
     let rel: string;
     try {
-      rel = vscode.workspace.asRelativePath(uri, false);
+      rel = vscode.workspace.asRelativePath(uri, true);
     } catch {
       rel = uri.fsPath;
     }
@@ -53,20 +63,34 @@ export class ProgressStore {
   }
 
   async set(uri: vscode.Uri, entry: ProgressEntry): Promise<void> {
-    const map = this.readMap();
-    map[this.keyFor(uri)] = entry;
-    await this.memento.update(STORAGE_KEY, map);
+    const next = this.writeChain.then(async () => {
+      const map = this.readMap();
+      map[this.keyFor(uri)] = entry;
+      await this.memento.update(STORAGE_KEY, map);
+    });
+    // Don't let one failure poison subsequent writes; swallow on the chain but
+    // still surface the error to the caller.
+    this.writeChain = next.catch(() => undefined);
+    return next;
   }
 
   async clear(uri: vscode.Uri): Promise<void> {
-    const map = this.readMap();
-    const key = this.keyFor(uri);
-    if (!(key in map)) return;
-    delete map[key];
-    await this.memento.update(STORAGE_KEY, map);
+    const next = this.writeChain.then(async () => {
+      const map = this.readMap();
+      const key = this.keyFor(uri);
+      if (!(key in map)) return;
+      delete map[key];
+      await this.memento.update(STORAGE_KEY, map);
+    });
+    this.writeChain = next.catch(() => undefined);
+    return next;
   }
 
   async clearAll(): Promise<void> {
-    await this.memento.update(STORAGE_KEY, {});
+    const next = this.writeChain.then(async () => {
+      await this.memento.update(STORAGE_KEY, {});
+    });
+    this.writeChain = next.catch(() => undefined);
+    return next;
   }
 }
