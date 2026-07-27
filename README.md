@@ -73,6 +73,14 @@ npm run package  # → read-in-vscode-0.1.0.vsix
 
 > 在 VS Code 中按 `Ctrl+K Ctrl+S` 打开快捷键面板,搜索 `readInVscode` 可自由重绑。
 
+### `Stop` 与进度
+
+> **`Stop Reading` ≠ 重置进度**。
+> - `Stop Reading` 只**隐藏状态栏**,**不**擦除已记忆的页码。
+> - 下次 `Open Novel` 选择**同一文件**,会自动从上次位置继续。
+> - 想真正从第一页开始?请用 `Restart From Beginning`(只跳到第 0 页,页码仍被记住)。
+> - 想遗忘这个文件的进度?切换设置 `readInVscode.rememberProgress = false` 即可。
+
 ### 在设置中切换"每页字数"
 
 `Ctrl+,` 打开设置 → 搜索 `readInVscode.charsPerPage` → 输入 `5` (极简扫描) 或 `100` (深度阅读)。下次翻页立即生效。
