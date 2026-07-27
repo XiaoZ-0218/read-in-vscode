@@ -2,6 +2,8 @@
 
 > 在 VS Code 状态栏逐页阅读小说 / 长文。Read novels in the VS Code status bar, one page at a time.
 
+**最低要求**: VS Code **1.85+** / Node **18+** · 0 运行时依赖 · 打包后约 76 KB
+
 一个最小、最专注的 VS Code 扩展:把 `.md` / `.txt` 文件按用户定义的"每页字数"切分,从 VS Code **状态栏** 推出当前页。点击状态栏翻页,所有命令都有键盘快捷键。
 
 A focused VS Code extension that streams your `.md` / `.txt` novel into the status bar in pages of N characters. Click the status bar item to flip the page; every command is keyboard-bindable.
