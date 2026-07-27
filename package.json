@@ -3,7 +3,7 @@
   "displayName": "Read In VSCode",
   "description": "把小说逐页推到状态栏, 支持 .md 与 .txt",
   "version": "0.1.0",
-  "publisher": "local",
+  "publisher": "XiaoZ-0218",
   "engines": {
     "vscode": "^1.85.0"
   },

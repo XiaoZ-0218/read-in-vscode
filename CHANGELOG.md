@@ -23,4 +23,4 @@
 - 6 个可配置项: `charsPerPage` / `pageStep` / `stripMarkdown` / `trimWhitespace` / `rememberProgress` / `statusBarPrefix`
 - vitest 单元测试覆盖 paginator / markdownStripper / fileLoader 三个核心模块
 
-[0.1.0]: https://github.com/<your-account>/read-in-vscode/releases/tag/v0.1.0
+[0.1.0]: https://github.com/XiaoZ-0218/read-in-vscode/releases/tag/v0.1.0

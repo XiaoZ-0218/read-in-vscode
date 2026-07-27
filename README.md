@@ -27,7 +27,7 @@ A focused VS Code extension that streams your `.md` / `.txt` novel into the stat
 
 ```bash
 # 1. 克隆
-git clone <your-repo-url> read-in-vscode
+git clone https://github.com/XiaoZ-0218/read-in-vscode
 cd read-in-vscode
 
 # 2. 安装依赖
