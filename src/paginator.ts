@@ -168,7 +168,7 @@ export function paginate(
     // `charsPerPage` the page is exactly `charsPerPage` tokens long, so this
     // branch is normally unreachable. It guards against future tokenization
     // changes that might emit a single token longer than the configured cap.
-    const hardLimit = Math.max(charsPerPage, Math.ceil(charsPerPage * 1.2));
+    const hardLimit = Math.ceil(charsPerPage * 1.2);
 
     let pageStart = 0;
     let lastBreakAfter = -1; // last "good" cut position (exclusive)
