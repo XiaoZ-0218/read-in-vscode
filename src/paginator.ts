@@ -46,7 +46,7 @@ interface Token {
     breakPriority: number;
 }
 
-const CJK_RE = /\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}/u;
+const CJK_RE = /(?:\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}|\p{Extended_Pictographic})/u;
 const WORD_RE = /[A-Za-z0-9]/;
 const WORD_CHAR_RE = /[A-Za-z0-9_]/;
 
@@ -98,7 +98,7 @@ export function tokenize(text: string): Token[] {
             continue;
         }
 
-        // 其余当作"标点" — 连续相同类合并.
+        // 其余当作"标点" — 连续非空白、非词字符、非 CJK 字符合并 (包括 emoji 之外的表情符号、货币符号、组合符号等).
         let j = idx;
         while (j + 1 < chars.length
             && !isWhitespace(chars[j + 1])

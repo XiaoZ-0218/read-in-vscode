@@ -162,4 +162,35 @@ describe('countTokens()', () => {
     expect(countTokens('hello world foo')).toBe(5);
     expect(countTokens('hello world')).toBe(3);
   });
+  it('counts emoji as individual tokens (like CJK)', () => {
+    // Each emoji is one Extended_Pictographic code point, like a CJK char.
+    expect(countTokens('🌍🌎🌏')).toBe(3);
+  });
+  it('handles mixed CJK + emoji + Latin correctly', () => {
+    // 你(1) + 好(1) + 🌍(1) + SP(1) + world(1) = 5 tokens
+    expect(countTokens('你好🌍 world')).toBe(5);
+  });
+});
+
+describe('paginate() with emoji (M3)', () => {
+  it('paginates emoji content without losing characters', () => {
+    const text = '🌍🌎🌏🌟🌠🌌🌑🌒🌓🌔🌕';
+    const pages = paginate(text, 3);
+    // 10 emoji => 10 tokens; charsPerPage=3 -> >=3 pages. Give headroom so
+    // boundary-trimming at the end doesn't drop pages.
+    expect(pages.length).toBeGreaterThanOrEqual(3);
+    const joined = pages.join('');
+    expect(joined.replace(/\s+/g, '')).toBe(text);
+  });
+  it('does not group emoji into a single punctuation token', () => {
+    // Before M3, emoji fell through to the "punctuation" branch and grouped
+    // arbitrarily. Now each emoji is its own token (CJK-like). Verify by
+    // checking that paginate splits a row of emoji into multiple pages at
+    // charsPerPage=2.
+    const text = '🌍🌎🌏🌟';
+    const pages = paginate(text, 2);
+    expect(pages.length).toBe(2);
+    expect(pages[0]).toBe('🌍🌎');
+    expect(pages[1]).toBe('🌏🌟');
+  });
 });
