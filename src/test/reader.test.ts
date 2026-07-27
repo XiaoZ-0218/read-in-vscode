@@ -12,7 +12,7 @@
  *     command handler.
  */
 
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, beforeAll } from 'vitest';
 
 interface TestConfig {
   charsPerPage: number;
@@ -158,12 +158,16 @@ describe('Reader.openUri — generation counter', () => {
 });
 
 describe('Reader.clampPage / setPage / jumpTo', () => {
+  // Shared fixture: ~3000 chars of single-character tokens => ~300 pages at
+  // charsPerPage=10. Built once for the whole suite so we don't repeat
+  // 3000-iteration Array.from allocations per test.
+  let longText: string;
+  beforeAll(() => {
+    longText = Array.from({ length: 3000 }, () => 'x').join(' ');
+  });
+
   async function loadedReader() {
     const r = makeReader();
-    // ~3000 chars of single-character tokens so we get ~300 pages at
-    // charsPerPage=10. That comfortably accommodates BIG_STEP=10 and
-    // pageStep=3 without clamping at the upper edge.
-    const longText = Array.from({ length: 3000 }, () => 'x').join(' ');
     loadFileMock.mockResolvedValue(sample(longText));
     await r.reader.openUri(u('/x/a.txt'));
     r.states.length = 0;
