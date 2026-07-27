@@ -1,0 +1,173 @@
+{
+  "name": "read-in-vscode",
+  "displayName": "Read In VSCode",
+  "description": "把小说逐页推到状态栏, 支持 .md 与 .txt",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onCommand:readInVscode.open",
+    "onCommand:readInVscode.next",
+    "onCommand:readInVscode.prev",
+    "onCommand:readInVscode.nextBig",
+    "onCommand:readInVscode.prevBig",
+    "onCommand:readInVscode.jumpTo",
+    "onCommand:readInVscode.restart",
+    "onCommand:readInVscode.stop"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "readInVscode.open",
+        "title": "Open Novel...",
+        "category": "Read In VSCode"
+      },
+      {
+        "command": "readInVscode.next",
+        "title": "Next Page",
+        "category": "Read In VSCode"
+      },
+      {
+        "command": "readInVscode.prev",
+        "title": "Previous Page",
+        "category": "Read In VSCode"
+      },
+      {
+        "command": "readInVscode.nextBig",
+        "title": "Skip Forward 10 Pages",
+        "category": "Read In VSCode"
+      },
+      {
+        "command": "readInVscode.prevBig",
+        "title": "Skip Back 10 Pages",
+        "category": "Read In VSCode"
+      },
+      {
+        "command": "readInVscode.jumpTo",
+        "title": "Jump To Page...",
+        "category": "Read In VSCode"
+      },
+      {
+        "command": "readInVscode.restart",
+        "title": "Restart From Beginning",
+        "category": "Read In VSCode"
+      },
+      {
+        "command": "readInVscode.stop",
+        "title": "Stop Reading",
+        "category": "Read In VSCode"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "readInVscode.next",
+        "win": "ctrl+shift+r n",
+        "mac": "cmd+shift+r n",
+        "linux": "ctrl+shift+r n"
+      },
+      {
+        "command": "readInVscode.prev",
+        "win": "ctrl+shift+r p",
+        "mac": "cmd+shift+r p",
+        "linux": "ctrl+shift+r p"
+      },
+      {
+        "command": "readInVscode.nextBig",
+        "win": "ctrl+shift+r j",
+        "mac": "cmd+shift+r j",
+        "linux": "ctrl+shift+r j"
+      },
+      {
+        "command": "readInVscode.prevBig",
+        "win": "ctrl+shift+r k",
+        "mac": "cmd+shift+r k",
+        "linux": "ctrl+shift+r k"
+      },
+      {
+        "command": "readInVscode.open",
+        "win": "ctrl+shift+r o",
+        "mac": "cmd+shift+r o",
+        "linux": "ctrl+shift+r o"
+      },
+      {
+        "command": "readInVscode.stop",
+        "win": "ctrl+shift+r x",
+        "mac": "cmd+shift+r x",
+        "linux": "ctrl+shift+r x"
+      },
+      {
+        "command": "readInVscode.restart",
+        "win": "ctrl+shift+r 0",
+        "mac": "cmd+shift+r 0",
+        "linux": "ctrl+shift+r 0"
+      },
+      {
+        "command": "readInVscode.jumpTo",
+        "win": "ctrl+shift+r g",
+        "mac": "cmd+shift+r g",
+        "linux": "ctrl+shift+r g"
+      }
+    ],
+    "configuration": {
+      "title": "Read In VSCode",
+      "properties": {
+        "readInVscode.charsPerPage": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 500,
+          "description": "每页多少字 (CJK 每字算1, 拉丁词算1)"
+        },
+        "readInVscode.pageStep": {
+          "type": "number",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 50,
+          "description": "每按一次 next/prev 跳几页"
+        },
+        "readInVscode.stripMarkdown": {
+          "type": "boolean",
+          "default": true,
+          "description": "阅读 .md 文件时去掉 markdown 语法"
+        },
+        "readInVscode.trimWhitespace": {
+          "type": "boolean",
+          "default": true,
+          "description": "合并多余空白与换行"
+        },
+        "readInVscode.rememberProgress": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否按文件记忆阅读进度"
+        },
+        "readInVscode.statusBarPrefix": {
+          "type": "string",
+          "default": "📖 ",
+          "description": "状态栏前缀图标/字符"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.config.mjs && tsc --noEmit",
+    "watch": "node esbuild.config.mjs --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit",
+    "package": "vsce package",
+    "clean": "rm -rf out dist *.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.21.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0",
+    "@vscode/test-cli": "^0.0.10",
+    "vsce": "^2.15.0"
+  }
+}
