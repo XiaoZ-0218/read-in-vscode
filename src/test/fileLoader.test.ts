@@ -168,4 +168,50 @@ describe('loadFile()', () => {
       loadFile(fakeUri('/x/a.txt'), { stripMarkdown: false, trimWhitespace: false })
     ).rejects.toThrow('disk broken');
   });
+
+  it('falls back to GB18030 when UTF-8 fatal=true throws', async () => {
+    // GB18030-encoded "你好": 你 = C4 E3, 好 = BA C3. Invalid as UTF-8.
+    const gb = new Uint8Array([0xc4, 0xe3, 0xba, 0xc3]);
+    mockReadFile.mockResolvedValue(gb);
+
+    const r = await loadFile(fakeUri('/x/cn.txt'), {
+      stripMarkdown: false,
+      trimWhitespace: false,
+    });
+    expect(r.encoding).toBe('gb18030');
+    expect(r.text).toBe('你好');
+  });
+
+  it('handles a 0-byte file', async () => {
+    mockReadFile.mockResolvedValue(new Uint8Array(0));
+    const r = await loadFile(fakeUri('/x/empty.txt'), {
+      stripMarkdown: false,
+      trimWhitespace: false,
+    });
+    expect(r.text).toBe('');
+    expect(r.size).toBe(0);
+    expect(r.encoding).toBe('utf-8');
+  });
+
+  it('reports the size as raw byte length', async () => {
+    const payload = new TextEncoder().encode('12345');
+    mockReadFile.mockResolvedValue(payload);
+    const r = await loadFile(fakeUri('/x/a.txt'), {
+      stripMarkdown: false,
+      trimWhitespace: false,
+    });
+    expect(r.size).toBe(payload.byteLength);
+  });
+
+  it('strips markdown on .markdown (long extension)', async () => {
+    const md = '# Title\n**bold**';
+    mockReadFile.mockResolvedValue(new TextEncoder().encode(md));
+    const r = await loadFile(fakeUri('/x/a.markdown'), {
+      stripMarkdown: true,
+      trimWhitespace: false,
+    });
+    expect(r.text).toContain('Title');
+    expect(r.text).toContain('bold');
+    expect(r.text).not.toContain('**');
+  });
 });

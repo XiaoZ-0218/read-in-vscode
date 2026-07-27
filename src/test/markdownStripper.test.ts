@@ -114,4 +114,33 @@ describe('stripMarkdown()', () => {
     // 多个空行被合并
     expect(out).not.toMatch(/\n\n\n/);
   });
+
+  it('treats an unclosed fence as code for the rest of the document', () => {
+    // Document opens with ``` but never closes. Everything after is preserved.
+    const md = 'head\n```js\ncode * not bold\nmore';
+    const out = stripMarkdown(md);
+    // The asterisks inside the open fence must NOT be stripped.
+    expect(out).toContain('* not bold');
+    // Fenced `code` survives as-is; only `head` (which is before the fence)
+    // is stripped of any formatting.
+    expect(out).not.toContain('```');
+    expect(out).toContain('head');
+    expect(out).toContain('code * not bold');
+  });
+
+  it('KNOWN LIMITATION — image with title is consumed up to the first `)`', () => {
+    // The current image regex `!\[[^\]]*\]\([^)]*\)` matches the URL up to
+    // the first `)`. For `![alt](cat.png "cutie")` the whole URL gets eaten
+    // because there's no `)` inside the URL until the title's closing quote
+    // — and the regex doesn't try to preserve the title. The output is just
+    // the alt text.
+    const out = stripMarkdown('![alt](cat.png "cutie")');
+    expect(out).toBe('alt');
+  });
+
+  it('KNOWN LIMITATION — reference-style links are not handled', () => {
+    const out = stripMarkdown('[click][ref]\n\n[ref]: https://example.com');
+    // Brackets survive unchanged.
+    expect(out).toContain('[click][ref]');
+  });
 });

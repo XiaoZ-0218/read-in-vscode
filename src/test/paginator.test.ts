@@ -128,3 +128,38 @@ describe('paginate()', () => {
     expect(joined).toBe(original);
   });
 });
+
+describe('paginate() validation', () => {
+  it('throws on NaN charsPerPage', () => {
+    expect(() => paginate('abc', Number.NaN)).toThrow(/finite positive/);
+  });
+  it('throws on Infinity charsPerPage', () => {
+    expect(() => paginate('abc', Number.POSITIVE_INFINITY)).toThrow();
+  });
+  it('throws on charsPerPage=0', () => {
+    expect(() => paginate('abc', 0)).toThrow();
+  });
+  it('throws on negative charsPerPage', () => {
+    expect(() => paginate('abc', -5)).toThrow();
+  });
+});
+
+describe('countTokens()', () => {
+  it('returns 0 for an empty string', () => {
+    expect(countTokens('')).toBe(0);
+  });
+  it('returns 0 for a whitespace-only string', () => {
+    expect(countTokens('   \n\n   ')).toBe(0);
+  });
+  it('counts CJK characters individually', () => {
+    expect(countTokens('你好世界')).toBe(4);
+  });
+  it('counts Latin words as single tokens (whitespace counts separately)', () => {
+    // tokenize() emits one token per whitespace run in addition to one per
+    // word, so "hello world foo" produces 5 tokens: hello, SP, world, SP, foo.
+    // This is fine for the paginator because whitespace runs are break tokens
+    // (preferred cut points). Pin the behavior.
+    expect(countTokens('hello world foo')).toBe(5);
+    expect(countTokens('hello world')).toBe(3);
+  });
+});

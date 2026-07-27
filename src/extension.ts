@@ -2,33 +2,13 @@ import * as vscode from 'vscode';
 import { Reader } from './reader';
 import { ProgressStore } from './progress';
 import { StatusBarController } from './statusBar';
+import { getReadConfig, CONFIG_KEYS } from './config';
 
 /**
  * extension.ts — extension activation entry. Wires the singleton {@link Reader}
  * to commands and the {@link StatusBarController}. Reads configuration from
  * `readInVscode.*` on each render so users see updates without a reload.
  */
-
-interface ReadConfig {
-  charsPerPage: number;
-  pageStep: number;
-  stripMarkdown: boolean;
-  trimWhitespace: boolean;
-  rememberProgress: boolean;
-  statusBarPrefix: string;
-}
-
-function getConfig(): ReadConfig {
-  const c = vscode.workspace.getConfiguration('readInVscode');
-  return {
-    charsPerPage: c.get<number>('charsPerPage') ?? 30,
-    pageStep: c.get<number>('pageStep') ?? 1,
-    stripMarkdown: c.get<boolean>('stripMarkdown') ?? true,
-    trimWhitespace: c.get<boolean>('trimWhitespace') ?? true,
-    rememberProgress: c.get<boolean>('rememberProgress') ?? true,
-    statusBarPrefix: c.get<string>('statusBarPrefix') ?? '📖 ',
-  };
-}
 
 let reader: Reader | undefined;
 
@@ -40,7 +20,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   reader = new Reader(
     {
       onStateChange: (state) => {
-        const cfg = getConfig();
+        const cfg = getReadConfig();
         statusBar.render(state, {
           charsPerPage: cfg.charsPerPage,
           statusBarPrefix: cfg.statusBarPrefix,
@@ -77,16 +57,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!reader) return;
-      const touched = [
-        'charsPerPage',
-        'pageStep',
-        'stripMarkdown',
-        'trimWhitespace',
-        'rememberProgress',
-        'statusBarPrefix',
-      ];
-      if (touched.some((k) => e.affectsConfiguration(`readInVscode.${k}`))) {
-        const cfg = getConfig();
+      if (CONFIG_KEYS.some((k) => e.affectsConfiguration(`readInVscode.${k}`))) {
+        const cfg = getReadConfig();
         statusBar.render(reader.state ?? null, {
           charsPerPage: cfg.charsPerPage,
           statusBarPrefix: cfg.statusBarPrefix,

@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
 import { paginate } from './paginator';
-import { loadFile, isSupported } from './fileLoader';
+import { loadFile, isSupported, LoadedFile } from './fileLoader';
 import type { ProgressStore } from './progress';
 import type { ProgressEntry } from './progress';
+import { getReadConfig } from './config';
 
 /**
  * reader.ts — single reading session state machine.
@@ -28,16 +29,7 @@ export interface ReaderEvents {
   onStateChange: (state: ReaderState | null) => void;
 }
 
-interface ReadConfig {
-  charsPerPage: number;
-  pageStep: number;
-  stripMarkdown: boolean;
-  trimWhitespace: boolean;
-  rememberProgress: boolean;
-  statusBarPrefix: string;
-}
-
-/** Hard-coded "big step" for nextBig/prevBig. Configurable later. */
+/** Hard-coded "big step" for nextBig/prevBig. */
 const BIG_STEP = 10;
 
 export class Reader implements vscode.Disposable {
@@ -58,18 +50,6 @@ export class Reader implements vscode.Disposable {
 
   // ---------- private helpers ----------
 
-  private getConfig(): ReadConfig {
-    const c = vscode.workspace.getConfiguration('readInVscode');
-    return {
-      charsPerPage: c.get<number>('charsPerPage') ?? 30,
-      pageStep: c.get<number>('pageStep') ?? 1,
-      stripMarkdown: c.get<boolean>('stripMarkdown') ?? true,
-      trimWhitespace: c.get<boolean>('trimWhitespace') ?? true,
-      rememberProgress: c.get<boolean>('rememberProgress') ?? true,
-      statusBarPrefix: c.get<string>('statusBarPrefix') ?? '📖 ',
-    };
-  }
-
   private fire(): void {
     try {
       this.events.onStateChange(this._state);
@@ -81,7 +61,7 @@ export class Reader implements vscode.Disposable {
   /** Persist current page to progress store, if enabled. Fire-and-forget. */
   private persistProgress(): void {
     if (!this.progressStore || !this._currentUri || !this._state) return;
-    if (!this.getConfig().rememberProgress) return;
+    if (!getReadConfig().rememberProgress) return;
     const entry: ProgressEntry = {
       page: this._state.currentPage,
       updatedAt: Date.now(),
@@ -142,8 +122,8 @@ export class Reader implements vscode.Disposable {
    */
   async openUri(uri: vscode.Uri): Promise<void> {
     const myGen = ++this._openGen;
-    const cfg = this.getConfig();
-    let loaded;
+    const cfg = getReadConfig();
+    let loaded: LoadedFile;
     try {
       loaded = await loadFile(uri, {
         stripMarkdown: cfg.stripMarkdown,
@@ -162,9 +142,24 @@ export class Reader implements vscode.Disposable {
     }
     if (myGen !== this._openGen) return; // a newer openUri won the race
 
-    const pages = paginate(loaded.text, cfg.charsPerPage, {
-      trimWhitespace: cfg.trimWhitespace,
-    });
+    let pages: string[];
+    try {
+      // paginate() can throw for non-finite / non-positive charsPerPage.
+      // Wrap so a corrupt config can't crash the command handler with an
+      // unhandled rejection — the error path mirrors loadFile() above.
+      pages = paginate(loaded.text, cfg.charsPerPage, {
+        trimWhitespace: cfg.trimWhitespace,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      void vscode.window.showErrorMessage(`Read-In-VSCode: 分页失败 (${msg})`);
+      if (myGen === this._openGen) {
+        this._state = null;
+        this._currentUri = null;
+        this.fire();
+      }
+      return;
+    }
     const saved = this.progressStore?.get(uri);
     const startPage = saved
       ? Math.min(Math.max(saved.page, 0), Math.max(pages.length - 1, 0))
@@ -188,12 +183,12 @@ export class Reader implements vscode.Disposable {
 
   next(): void {
     if (!this._state) return;
-    this.setPage(this._state.currentPage + this.getConfig().pageStep);
+    this.setPage(this._state.currentPage + getReadConfig().pageStep);
   }
 
   prev(): void {
     if (!this._state) return;
-    this.setPage(this._state.currentPage - this.getConfig().pageStep);
+    this.setPage(this._state.currentPage - getReadConfig().pageStep);
   }
 
   nextBig(): void {

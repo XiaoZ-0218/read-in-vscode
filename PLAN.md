@@ -49,7 +49,7 @@ read-in-vscode/
 | `readInVscode.stripMarkdown` | boolean | true | .md 文件是否去掉 markdown 语法 |
 | `readInVscode.trimWhitespace` | boolean | true | 多余空白/换行合并 |
 | `readInVscode.rememberProgress` | boolean | true | 是否记忆每个文件的进度 |
-| `readInVscode.fontFamily` | string | "" | 留空用默认,可填 'Menlo, monospace' 等 |
+| `readInVscode.statusBarPrefix` | string | "📖 " | 状态栏前缀图标/字符 |
 
 ## 五、命令与快捷键 (contributes.commands + contributes.keybindings)
 
@@ -63,9 +63,7 @@ read-in-vscode/
 | `readInVscode.restart` | `ctrl+shift+r 0` | 回到第一页 |
 | `readInVscode.jumpTo` | `ctrl+shift+r g` | 跳转到指定页(输入框) |
 | `readInVscode.stop` | `ctrl+shift+r x` | 停止阅读,清空状态栏 |
-| `readInVscode.nextPage` | `ctrl+]` | 备用: 下一页 |
-| `readInVscode.prevPage` | `ctrl+[` | 备用: 上一页 |
-| `readInVscode.open` 状态栏点击 | — | 单击 = 上一页(双击/单击可配置),用 `command` 字段绑 `readInVscode.next` 即可 |
+| `readInVscode.open` 状态栏点击 | — | 单击 = 下一页(`item.command` 绑 `readInVscode.next`) |
 
 > 注: 用户可在 VS Code 的 `键盘快捷方式` 面板里搜索 `readInVscode.*` 自由重绑。
 

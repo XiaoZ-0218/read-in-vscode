@@ -182,7 +182,6 @@ MIT — see [LICENSE](LICENSE).
 ## 🙏 致谢
 
 - VS Code Extension API
-- Intl.Segmenter (用于精确分词)
 - 测试框架: [vitest](https://vitest.dev/)
 
 > 灵感来自在终端里看小说的体验,移植到 VS Code 状态栏 — 让 IDE 多一个"摸鱼"姿势。

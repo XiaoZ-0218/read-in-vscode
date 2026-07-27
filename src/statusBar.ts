@@ -5,19 +5,40 @@ import type { ReaderState } from './reader';
  * statusBar.ts — single status-bar item that mirrors the current
  * {@link ReaderState}. Click command is `readInVscode.next`.
  *
- * The text is truncated to {@link MAX_PREVIEW} graphemes after collapsing
+ * The text is truncated to {@link MAX_PREVIEW} characters after collapsing
  * whitespace so wide CJK pages do not blow out the status bar. The tooltip
  * carries the full current page plus paging hints.
  */
 
 const MAX_PREVIEW = 25;
 
+/** Above built-in status bar items (~100) so paging UI dominates the left rail. */
+const STATUS_BAR_PRIORITY = 10000;
+
+/**
+ * Pick a Markdown code fence long enough that an attacker-controlled file
+ * cannot close it from inside. Looks for the longest run of backticks in
+ * `text` and uses one more.
+ */
+function fenceFor(text: string): string {
+  let maxRun = 0;
+  const re = /`+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m[0].length > maxRun) maxRun = m[0].length;
+  }
+  return '`'.repeat(Math.max(3, maxRun + 1));
+}
+
 export class StatusBarController implements vscode.Disposable {
   private item: vscode.StatusBarItem | undefined;
 
   /** Build the status bar item (called once at activate). */
   mount(): void {
-    this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 10000);
+    this.item = vscode.window.createStatusBarItem(
+      vscode.StatusBarAlignment.Left,
+      STATUS_BAR_PRIORITY,
+    );
     this.item.command = 'readInVscode.next';
   }
 
@@ -39,11 +60,12 @@ export class StatusBarController implements vscode.Disposable {
     const preview = flat.length > MAX_PREVIEW ? flat.slice(0, MAX_PREVIEW) + '…' : flat;
 
     this.item.text = `${opts.statusBarPrefix}${preview}  [${pageNum}/${total}]`;
+    const fence = fenceFor(current);
     const tooltip = new vscode.MarkdownString(
       [
-        '```',
+        fence,
         current,
-        '```',
+        fence,
         '',
         `${pageNum}/${total} · 单击=下一页 · 命令面板 "Read In VSCode: Jump To Page..." 跳转`,
       ].join('\n'),

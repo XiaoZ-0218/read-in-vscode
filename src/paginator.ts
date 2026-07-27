@@ -16,13 +16,8 @@
  * 边界点最多超出目标 charsPerPage * 1.2 倍,
  * 否则强制按 token 数截断。
  *
- * 至少返回 1 页; 空文本返回 [""].
+ * 至少返回 1 页; 纯空白文本返回 [" "] 之类(内容 trim 后为空).
  */
-
-export interface PaginatorStats {
-    totalPages: number;
-    averagePageLength: number;
-}
 
 export interface PaginatorOptions {
     trimWhitespace?: boolean;
@@ -53,6 +48,7 @@ interface Token {
 
 const CJK_RE = /\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}/u;
 const WORD_RE = /[A-Za-z0-9]/;
+const WORD_CHAR_RE = /[A-Za-z0-9_]/;
 
 /**
  * 切成 token 列表, 每个 token 算 1 字.
@@ -64,6 +60,9 @@ const WORD_RE = /[A-Za-z0-9]/;
  *   - 连续空白 (\\s+) 合并成 1 token
  *
  * 为何 CJK 不合并: 中文几乎每个字都自成句意, 切短便于精准分页.
+ */
+/**
+ * @internal — exposed only for unit tests in src/test/.
  */
 export function tokenize(text: string): Token[] {
     const tokens: Token[] = [];
@@ -88,7 +87,7 @@ export function tokenize(text: string): Token[] {
         if (WORD_RE.test(ch)) {
             // 合并连续 word chars (含 _).
             let j = idx;
-            while (j + 1 < chars.length && /[A-Za-z0-9_]/.test(chars[j + 1])) j++;
+            while (j + 1 < chars.length && WORD_CHAR_RE.test(chars[j + 1])) j++;
             tokens.push({ text: chars.slice(idx, j + 1).join(""), isBreak: false, breakPriority: -1 });
             idx = j;
             continue;
@@ -165,6 +164,10 @@ export function paginate(
     if (tokens.length === 0) return [""];
 
     const pages: string[] = [];
+    // Maximum page length before forcing a cut. The first time `inPage` exceeds
+    // `charsPerPage` the page is exactly `charsPerPage` tokens long, so this
+    // branch is normally unreachable. It guards against future tokenization
+    // changes that might emit a single token longer than the configured cap.
     const hardLimit = Math.max(charsPerPage, Math.ceil(charsPerPage * 1.2));
 
     let pageStart = 0;
@@ -195,12 +198,13 @@ export function paginate(
             // Need to cut BEFORE this token (don't include it on the current page).
             if (lastBreakAfter > pageStart && lastBreakAfter <= idx) {
                 flushPage(lastBreakAfter);
-            } else if (idx - pageStart > hardLimit) {
-                // Force cut because page is too long even without a good boundary.
+            } else if (idx - pageStart >= hardLimit) {
+                // Safety net for the (currently impossible) case where a single
+                // page somehow grew past the 1.2× ceiling: force a cut.
                 flushPage(pageStart + charsPerPage);
             } else {
-                // Could extend a bit further; but tentative already exceeded.
-                // Pick best fallback: cut right before idx to honor the limit.
+                // No break available and we're still under hardLimit — cut
+                // right before idx to honor the charsPerPage cap.
                 flushPage(idx);
             }
         }
@@ -214,21 +218,4 @@ export function paginate(
     if (pages.length === 0) pages.push("");
 
     return pages;
-}
-
-export function paginateWithStats(
-    text: string,
-    charsPerPage: number,
-    opts?: PaginatorOptions,
-): { pages: string[]; stats: PaginatorStats } {
-    const pages = paginate(text, charsPerPage, opts);
-    const total = pages.length;
-    const totalChars = pages.reduce((acc, p) => acc + countTokens(p), 0);
-    return {
-        pages,
-        stats: {
-            totalPages: total,
-            averagePageLength: total === 0 ? 0 : Math.round((totalChars / total) * 100) / 100,
-        },
-    };
 }

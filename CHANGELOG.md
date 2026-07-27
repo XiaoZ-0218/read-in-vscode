@@ -12,7 +12,6 @@
   - `readInVscode.open` — 打开文件选择器
   - `readInVscode.next` / `readInVscode.prev` — 翻页
   - `readInVscode.nextBig` / `readInVscode.prevBig` — 快进 / 快退 10 页
-  - `readInVscode.nextPage` / `readInVscode.prevPage` — 备用翻页快捷键
   - `readInVscode.jumpTo` — 跳转到指定页
   - `readInVscode.restart` — 回到第一页
   - `readInVscode.stop` — 停止阅读
@@ -21,7 +20,7 @@
 - 智能分页边界: 优先在 `。！？.!?` 句末 / 段落空行 / 空格处切分
 - 单页字数硬上限 = `charsPerPage × 1.2`, 避免超长页
 - 编码兼容: 自动识别 UTF-8 BOM / UTF-16 LE/BE BOM, 中文 GB18030 兜底
-- 6 个可配置项: `charsPerPage` / `pageStep` / `stripMarkdown` / `trimWhitespace` / `rememberProgress` / `fontFamily`
+- 6 个可配置项: `charsPerPage` / `pageStep` / `stripMarkdown` / `trimWhitespace` / `rememberProgress` / `statusBarPrefix`
 - vitest 单元测试覆盖 paginator / markdownStripper / fileLoader 三个核心模块
 
 [0.1.0]: https://github.com/<your-account>/read-in-vscode/releases/tag/v0.1.0
