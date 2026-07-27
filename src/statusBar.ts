@@ -16,6 +16,14 @@ const MAX_PREVIEW = 25;
 const STATUS_BAR_PRIORITY = 10000;
 
 /**
+ * Cap the tooltip body so a misconfigured (e.g. `charsPerPage=500` × 10k
+ * pages) cannot blow up VS Code's hover renderer. The upper bound is a
+ * defensive ceiling; the preview itself is already truncated to 25 chars.
+ */
+export const TOOLTIP_MAX_CHARS = 50_000;
+const TOOLTIP_TRUNCATED_SUFFIX = '\n\n…(内容过长已截断)';
+
+/**
  * Pick a Markdown code fence long enough that an attacker-controlled file
  * cannot close it from inside. Looks for the longest run of backticks in
  * `text` and uses one more.
@@ -61,10 +69,16 @@ export class StatusBarController implements vscode.Disposable {
 
     this.item.text = `${opts.statusBarPrefix}${preview}  [${pageNum}/${total}]`;
     const fence = fenceFor(current);
+    // Truncate the tooltip body to avoid DoS via huge MarkdownString rendering.
+    // The user still sees the full page count + filename in the footer below.
+    const safeContent =
+      current.length > TOOLTIP_MAX_CHARS
+        ? current.slice(0, TOOLTIP_MAX_CHARS) + TOOLTIP_TRUNCATED_SUFFIX
+        : current;
     const tooltip = new vscode.MarkdownString(
       [
         fence,
-        current,
+        safeContent,
         fence,
         '',
         `${pageNum}/${total} · 单击=下一页 · 命令面板 "Read In VSCode: Jump To Page..." 跳转`,

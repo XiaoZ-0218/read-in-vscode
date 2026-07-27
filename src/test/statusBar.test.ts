@@ -50,7 +50,7 @@ vi.mock('vscode', () => ({
   },
 }));
 
-import { StatusBarController } from '../statusBar';
+import { StatusBarController, TOOLTIP_MAX_CHARS } from '../statusBar';
 import type { ReaderState } from '../reader';
 
 const stateOf = (current: string, totalPages = 1): ReaderState =>
@@ -162,6 +162,35 @@ describe('StatusBarController security guards', () => {
       statusBarPrefix: '',
     });
     expect(lastItem!.tooltip!.value.startsWith('```')).toBe(true);
+  });
+
+  it('truncates tooltip body over TOOLTIP_MAX_CHARS to avoid DoS', () => {
+    const sb = new StatusBarController();
+    sb.mount();
+    // Pick a string comfortably over the cap so the suffix is appended.
+    const huge = 'x'.repeat(TOOLTIP_MAX_CHARS + 1_000);
+    sb.render(stateOf(huge), { charsPerPage: 30, statusBarPrefix: '' });
+    const value = lastItem!.tooltip!.value;
+    expect(value).toContain('内容过长已截断');
+    // The full original `huge` content must NOT appear verbatim — the cap
+    // guarantees we keep at most TOOLTIP_MAX_CHARS chars of body, plus a
+    // fixed-length suffix.
+    expect(value).not.toContain(huge);
+    // Sanity: the substring of the body before the suffix is bounded.
+    const idx = value.indexOf('…(内容过长已截断)');
+    expect(idx).toBeGreaterThan(0);
+    const bodyBeforeSuffix = value.slice(0, idx);
+    // Body inside the fence: 3 backticks + 1 newline + N chars + 1 newline + 3 backticks.
+    // Body length must be <= TOOLTIP_MAX_CHARS + the `\n\n` between content and suffix.
+    expect(bodyBeforeSuffix.length).toBeLessThanOrEqual(TOOLTIP_MAX_CHARS + 20);
+  });
+
+  it('does NOT truncate when content is at or under TOOLTIP_MAX_CHARS', () => {
+    const sb = new StatusBarController();
+    sb.mount();
+    const edge = 'y'.repeat(TOOLTIP_MAX_CHARS);
+    sb.render(stateOf(edge), { charsPerPage: 30, statusBarPrefix: '' });
+    expect(lastItem!.tooltip!.value).not.toContain('内容过长已截断');
   });
 });
 
