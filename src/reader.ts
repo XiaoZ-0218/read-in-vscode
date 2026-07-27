@@ -86,6 +86,18 @@ export class Reader implements vscode.Disposable {
     return Math.min(Math.max(Math.trunc(n), 0), total - 1);
   }
 
+  /**
+   * Common teardown for `openUri` failure paths. Clears state and emits
+   * `null` only if this `myGen` is still the current generation — a newer
+   * `openUri` that already won should not have its state wiped by the loser.
+   */
+  private failOpen(myGen: number): void {
+    if (myGen !== this._openGen) return;
+    this._state = null;
+    this._currentUri = null;
+    this.fire();
+  }
+
   private setPage(n: number): void {
     if (!this._state) return;
     const clamped = this.clampPage(n);
@@ -132,12 +144,7 @@ export class Reader implements vscode.Disposable {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(`Read-In-VSCode: 加载失败 (${msg})`);
-      // If a newer openUri has already taken over, stay quiet on its behalf.
-      if (myGen === this._openGen) {
-        this._state = null;
-        this._currentUri = null;
-        this.fire();
-      }
+      this.failOpen(myGen);
       return;
     }
     if (myGen !== this._openGen) return; // a newer openUri won the race
@@ -153,11 +160,7 @@ export class Reader implements vscode.Disposable {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(`Read-In-VSCode: 分页失败 (${msg})`);
-      if (myGen === this._openGen) {
-        this._state = null;
-        this._currentUri = null;
-        this.fire();
-      }
+      this.failOpen(myGen);
       return;
     }
     const saved = this.progressStore?.get(uri);
