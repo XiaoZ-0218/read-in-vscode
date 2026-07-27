@@ -65,27 +65,27 @@
     "keybindings": [
       {
         "command": "readInVscode.next",
-        "win": "ctrl+shift+r n",
-        "mac": "cmd+shift+r n",
-        "linux": "ctrl+shift+r n"
+        "win": "ctrl+]",
+        "mac": "cmd+]",
+        "linux": "ctrl+]"
       },
       {
         "command": "readInVscode.prev",
-        "win": "ctrl+shift+r p",
-        "mac": "cmd+shift+r p",
-        "linux": "ctrl+shift+r p"
+        "win": "ctrl+[",
+        "mac": "cmd+[",
+        "linux": "ctrl+["
       },
       {
         "command": "readInVscode.nextBig",
-        "win": "ctrl+shift+r j",
-        "mac": "cmd+shift+r j",
-        "linux": "ctrl+shift+r j"
+        "win": "ctrl+shift+]",
+        "mac": "cmd+shift+]",
+        "linux": "ctrl+shift+]"
       },
       {
         "command": "readInVscode.prevBig",
-        "win": "ctrl+shift+r k",
-        "mac": "cmd+shift+r k",
-        "linux": "ctrl+shift+r k"
+        "win": "ctrl+shift+[",
+        "mac": "cmd+shift+[",
+        "linux": "ctrl+shift+["
       },
       {
         "command": "readInVscode.open",

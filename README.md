@@ -65,15 +65,15 @@ npm run package  # → read-in-vscode-0.1.0.vsix
 | 命令 | Win/Linux | macOS | 行为 |
 |------|-----------|-------|------|
 | `Read In VSCode: Open Novel...` | `Ctrl+Shift+R O` | `Cmd+Shift+R O` | 打开文件选择器,开始阅读 |
-| `Read In VSCode: Next Page` | `Ctrl+Shift+R N` | `Cmd+Shift+R N` | 下一页 × `pageStep` |
-| `Read In VSCode: Previous Page` | `Ctrl+Shift+R P` | `Cmd+Shift+R P` | 上一页 × `pageStep` |
-| `Read In VSCode: Skip Forward 10 Pages` | `Ctrl+Shift+R J` | `Cmd+Shift+R J` | +10 页 |
-| `Read In VSCode: Skip Back 10 Pages` | `Ctrl+Shift+R K` | `Cmd+Shift+R K` | −10 页 |
+| `Read In VSCode: Next Page` | **`Ctrl+]`** | **`Cmd+]`** | 下一页 × `pageStep` |
+| `Read In VSCode: Previous Page` | **`Ctrl+[`** | **`Cmd+[`** | 上一页 × `pageStep` |
+| `Read In VSCode: Skip Forward 10 Pages` | **`Ctrl+Shift+]`** | **`Cmd+Shift+]`** | +10 页 |
+| `Read In VSCode: Skip Back 10 Pages` | **`Ctrl+Shift+[`** | **`Cmd+Shift+[`** | −10 页 |
 | `Read In VSCode: Jump To Page...` | `Ctrl+Shift+R G` | `Cmd+Shift+R G` | 弹出输入框跳转 |
 | `Read In VSCode: Restart From Beginning` | `Ctrl+Shift+R 0` | `Cmd+Shift+R 0` | 回到第一页 |
 | `Read In VSCode: Stop Reading` | `Ctrl+Shift+R X` | `Cmd+Shift+R X` | 停止阅读,清空状态栏 |
 
-> 在 VS Code 中按 `Ctrl+K Ctrl+S` 打开快捷键面板,搜索 `readInVscode` 可自由重绑。
+> 💡 **想改快捷键?** 按 `Ctrl+K Ctrl+S` 打开键盘快捷键面板 → 搜 `readInVscode` → 双击任意行修改键位 → VS Code 会自动写入你的 `keybindings.json`。无需改任何扩展设置,这是 VS Code 原生的"设置快捷键"入口 🌸
 
 ### `Stop` 与进度
 
