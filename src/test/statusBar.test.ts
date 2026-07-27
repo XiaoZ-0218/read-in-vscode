@@ -192,6 +192,18 @@ describe('StatusBarController security guards', () => {
     sb.render(stateOf(edge), { charsPerPage: 30, statusBarPrefix: '' });
     expect(lastItem!.tooltip!.value).not.toContain('内容过长已截断');
   });
+
+  it('tooltip footer exposes fileName and encoding for diagnostics (M2)', () => {
+    const sb = new StatusBarController();
+    sb.mount();
+    const s = stateOf('hello world');
+    s.fileName = 'novel.txt';
+    s.encoding = 'gb18030';
+    sb.render(s, { charsPerPage: 30, statusBarPrefix: '' });
+    const value = lastItem!.tooltip!.value;
+    expect(value).toContain('novel.txt');
+    expect(value).toContain('gb18030');
+  });
 });
 
 describe('StatusBarController.render() before mount()', () => {

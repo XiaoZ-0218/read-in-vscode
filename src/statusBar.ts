@@ -81,7 +81,8 @@ export class StatusBarController implements vscode.Disposable {
         safeContent,
         fence,
         '',
-        `${pageNum}/${total} · 单击=下一页 · 命令面板 "Read In VSCode: Jump To Page..." 跳转`,
+        `${pageNum}/${total} · ${state.fileName} · ${state.encoding}` +
+          ` · 单击=下一页 · 命令面板 "Read In VSCode: Jump To Page..." 跳转`,
       ].join('\n'),
     );
     // NOTE: do not enable `isTrusted` — file content is user-controlled and a
